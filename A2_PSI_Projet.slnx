@@ -1,4 +1,3 @@
 <Solution>
   <Project Path="A2_PSI_Projet.csproj" />
-  <Project Path="TourneeFutee/TourneeFutee.Tests/TourneeFutee.Tests.csproj" />
 </Solution>
