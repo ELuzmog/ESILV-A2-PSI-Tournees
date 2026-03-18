@@ -180,17 +180,9 @@ Il illustre l’importance :
 
 ---
 
-## 🧩 Améliorations possibles
-
-* Optimisation de la suppression des sommets
-* Ajout d’heuristiques pour accélérer Little
-* Interface graphique pour visualiser les tournées
-
----
-
 ## 📚 Références
 
-* Cours ESILV — Graphes
+* Cours ESILV
 * Documentation Microsoft :
   https://learn.microsoft.com/fr-fr/dotnet/standard/collections/commonly-used-collection-types
 
