@@ -97,7 +97,7 @@
         }
 
         /* Insère une colonne à l'indice `j`. Décale les colonnes suivantes vers la droite.
-         * Toutes les cases de la nouvelle ligne contiennent DefaultValue.
+         * Toutes les cases de la nouvelle COLONNE contiennent DefaultValue.
          * Si `j` = NbColums, insère une colonne en fin de matrice
          * Lève une ArgumentOutOfRangeException si `j` est en dehors des indices valides
          */
