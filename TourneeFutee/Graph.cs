@@ -295,6 +295,12 @@
                 k++;
             }
         }
+
+        // Retourne la liste des noms des sommets
+        public List<string> GetVertexNames()
+        {
+            return new List<string>(vertexNames);
+        }
     }
 
 
