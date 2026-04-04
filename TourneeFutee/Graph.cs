@@ -19,14 +19,15 @@
         public Graph(bool directed, float noEdgeValue = 0)
         {
             // TODO : implémenter
-            this.directed = directed; // on stocke le type du graphe (orienté ou non)
-            this.noEdgeValue = noEdgeValue; // valeur représentant l'absence d'arc
 
-            vertexNames = new List<string>(); // initialisation liste des noms
-            vertexValues = new List<float>(); // initialisation liste des valeurs
-            nameToIndex = new Dictionary<string, int>(); // initialisation du dictionnaire
+            this.directed = directed; // on stocke si le graphe est orienté ou non
+            this.noEdgeValue = noEdgeValue; // valeur spéciale utilisée pour dire "pas d'arc"
 
-            adjacency = new Matrix(0, 0, noEdgeValue); // matrice vide au départ (0 sommet)
+            vertexNames = new List<string>(); // liste dynamique pour stocker les noms des sommets
+            vertexValues = new List<float>(); // liste parallèle pour stocker les valeurs associées
+            nameToIndex = new Dictionary<string, int>(); // permet accès rapide nom -> index en O(1)
+
+            adjacency = new Matrix(0, 0, noEdgeValue); // matrice vide initialement (aucun sommet)
         }
 
 
@@ -36,8 +37,7 @@
         // Lecture seule
         public int Order
         {
-            // TODO : implémenter
-            get { return vertexNames.Count; }    // nombre de sommets = taille de la liste
+            get { return vertexNames.Count; }    // TODO : implémenter
                                                  // pas de set
         }
 
@@ -45,8 +45,7 @@
         // Lecture seule
         public bool Directed
         {
-            // TODO : implémenter
-            get { return directed; }    // retourne le type du graphe
+            get { return directed; }    // TODO : implémenter
                                         // pas de set
         }
 
@@ -58,19 +57,21 @@
         public void AddVertex(string name, float value = 0)
         {
             // TODO : implémenter
-            if (nameToIndex.ContainsKey(name)) // vérifie si le sommet existe déjà
+            if (nameToIndex.ContainsKey(name)) // vérifie si le sommet existe déjà (unicité des noms)
             {
-                throw new ArgumentException(); // erreur si doublon
+                throw new ArgumentException(); // on interdit les doublons
             }
 
-            int newIndex = vertexNames.Count; // nouvel indice = taille actuelle
+            int newIndex = vertexNames.Count; // le nouvel index correspond à la taille actuelle
 
-            vertexNames.Add(name); // ajout du nom
-            vertexValues.Add(value); // ajout de la valeur
-            nameToIndex.Add(name, newIndex); // association nom -> index
+            vertexNames.Add(name); // ajout du nom dans la liste
+            vertexValues.Add(value); // ajout de la valeur associée
+            nameToIndex.Add(name, newIndex); // mise à jour du dictionnaire pour accès rapide
 
-            adjacency.AddRow(adjacency.NbRows); // ajoute une ligne (nouveau sommet)
-            adjacency.AddColumn(adjacency.NbColumns); // ajoute une colonne
+            // IMPORTANT : garder la matrice carrée
+            adjacency.AddRow(adjacency.NbRows); // ajoute une ligne pour le nouveau sommet
+            adjacency.AddColumn(adjacency.NbColumns); // ajoute une colonne pour le nouveau sommet
+            // On garantit que la matrice reste n x n
         }
 
 
@@ -79,20 +80,21 @@
         public void RemoveVertex(string name)
         {
             // TODO : implémenter
+
             if (!nameToIndex.ContainsKey(name)) // vérifie que le sommet existe
             {
                 throw new ArgumentException(); // sinon erreur
             }
 
-            int index = nameToIndex[name]; // récupération de l'indice
+            int index = nameToIndex[name]; // récupération de l'indice du sommet
 
-            adjacency.RemoveRow(index); // suppression ligne dans la matrice
-            adjacency.RemoveColumn(index); // suppression colonne
+            adjacency.RemoveRow(index); // suppression de la ligne correspondante (tous les arcs sortants)
+            adjacency.RemoveColumn(index); // suppression de la colonne (tous les arcs entrants)
 
-            vertexNames.RemoveAt(index); // suppression du nom
-            vertexValues.RemoveAt(index); // suppression de la valeur
+            vertexNames.RemoveAt(index); // suppression du nom dans la liste
+            vertexValues.RemoveAt(index); // suppression de la valeur associée
 
-            RebuildIndex(); // reconstruction du dictionnaire (indices changent)
+            RebuildIndex(); // reconstruction complète des indices (car ils ont changé)
         }
 
         // Renvoie la valeur du sommet de nom `name`
@@ -100,13 +102,14 @@
         public float GetVertexValue(string name)
         {
             // TODO : implémenter
-            if (!nameToIndex.ContainsKey(name)) // vérification existence
+
+            if (!nameToIndex.ContainsKey(name)) // vérifie que le sommet existe
             {
                 throw new ArgumentException();
             }
 
-            int index = nameToIndex[name]; // récupération index
-            return vertexValues[index]; // retourne la valeur
+            int index = nameToIndex[name]; // récupération de l'indice
+            return vertexValues[index]; // retourne la valeur correspondante
         }
 
         // Affecte la valeur du sommet de nom `name` à `value`
@@ -114,13 +117,14 @@
         public void SetVertexValue(string name, float value)
         {
             // TODO : implémenter
-            if (!nameToIndex.ContainsKey(name)) // vérification existence
+
+            if (!nameToIndex.ContainsKey(name)) // vérifie que le sommet existe
             {
                 throw new ArgumentException();
             }
 
             int index = nameToIndex[name]; // récupération index
-            vertexValues[index] = value; // modification de la valeur
+            vertexValues[index] = value; // mise à jour de la valeur
         }
 
 
@@ -129,31 +133,32 @@
         // Lève une ArgumentException si le sommet n'a pas été trouvé dans le graphe
         public List<string> GetNeighbors(string vertexName)
         {
-            List<string> neighborNames = new List<string>(); // liste résultat
+            List<string> neighborNames = new List<string>(); // liste des voisins à retourner
 
             // TODO : implémenter
-            if (!nameToIndex.ContainsKey(vertexName)) // vérifie existence sommet
+
+            if (!nameToIndex.ContainsKey(vertexName)) // vérifie existence
             {
                 throw new ArgumentException();
             }
 
-            int i = nameToIndex[vertexName]; // indice du sommet
+            int i = nameToIndex[vertexName]; // index du sommet source
 
-            int j = 0;
-            while (j < adjacency.NbColumns) // parcours des colonnes
+            for (int j = 0; j < adjacency.NbColumns; j++) // on parcourt toutes les colonnes
             {
-                if (j != i) // on évite la diagonale (pas de boucle sur lui-même)
+                if (j != i) // on ignore la diagonale (pas de boucle sur soi-même)
                 {
-                    float w = adjacency.GetValue(i, j); // poids de l'arc
-                    if (w != noEdgeValue) // s'il existe un arc
+                    float w = adjacency.GetValue(i, j); // poids de l'arc i -> j
+
+                    // FIX : gestion robuste (0 + infini)
+                    if (w != noEdgeValue && !float.IsInfinity(w)) // on vérifie qu'un arc existe réellement
                     {
-                        neighborNames.Add(vertexNames[j]); // ajout du voisin
+                        neighborNames.Add(vertexNames[j]); // on ajoute le sommet voisin
                     }
                 }
-                j++; // colonne suivante
             }
 
-            return neighborNames; // retourne la liste
+            return neighborNames; // retourne tous les voisins trouvés
         }
 
         // --- Gestion des arcs ---
@@ -167,28 +172,29 @@
         public void AddEdge(string sourceName, string destinationName, float weight = 1)
         {
             // TODO : implémenter
-            if (!nameToIndex.ContainsKey(sourceName) || !nameToIndex.ContainsKey(destinationName)) // vérifie existence sommets
+
+            if (!nameToIndex.ContainsKey(sourceName) || !nameToIndex.ContainsKey(destinationName))
             {
-                throw new ArgumentException();
+                throw new ArgumentException(); // erreur si un sommet n'existe pas
             }
 
-            int i = nameToIndex[sourceName]; // indice source
-            int j = nameToIndex[destinationName]; // indice destination
+            int i = nameToIndex[sourceName]; // index source
+            int j = nameToIndex[destinationName]; // index destination
 
             if (directed) // cas graphe orienté
             {
-                if (adjacency.GetValue(i, j) != noEdgeValue) // arc déjà existant
+                if (adjacency.GetValue(i, j) != noEdgeValue && !float.IsInfinity(adjacency.GetValue(i, j)))
                 {
-                    throw new ArgumentException();
+                    throw new ArgumentException(); // arc déjà existant
                 }
 
-                adjacency.SetValue(i, j, weight); // ajout arc i -> j
+                adjacency.SetValue(i, j, weight); // ajout de l'arc i -> j
             }
             else // cas non orienté
             {
-                if (adjacency.GetValue(i, j) != noEdgeValue || adjacency.GetValue(j, i) != noEdgeValue)
+                if ((adjacency.GetValue(i, j) != noEdgeValue && !float.IsInfinity(adjacency.GetValue(i, j))) || (adjacency.GetValue(j, i) != noEdgeValue && !float.IsInfinity(adjacency.GetValue(j, i))))
                 {
-                    throw new ArgumentException();
+                    throw new ArgumentException(); // arc déjà existant dans un sens ou l'autre
                 }
 
                 adjacency.SetValue(i, j, weight); // ajout i -> j
@@ -205,32 +211,33 @@
         public void RemoveEdge(string sourceName, string destinationName)
         {
             // TODO : implémenter
-            if (!nameToIndex.ContainsKey(sourceName) || !nameToIndex.ContainsKey(destinationName)) // vérifie existence sommets
+
+            if (!nameToIndex.ContainsKey(sourceName) || !nameToIndex.ContainsKey(destinationName))
             {
                 throw new ArgumentException();
             }
 
-            int i = nameToIndex[sourceName]; // indice source
-            int j = nameToIndex[destinationName]; // indice destination
+            int i = nameToIndex[sourceName]; // index source
+            int j = nameToIndex[destinationName]; // index destination
 
-            if (directed) // cas graphe orienté
+            if (directed)
             {
-                if (adjacency.GetValue(i, j) == noEdgeValue) // arc inexistant
+                if (adjacency.GetValue(i, j) == noEdgeValue) // vérifie existence arc
                 {
                     throw new ArgumentException();
                 }
 
-                adjacency.SetValue(i, j, noEdgeValue); // suppression
+                adjacency.SetValue(i, j, noEdgeValue); // suppression arc i -> j
             }
-            else  // cas non orienté
+            else
             {
-                if (adjacency.GetValue(i, j) == noEdgeValue)
+                if (adjacency.GetValue(i, j) == noEdgeValue && adjacency.GetValue(j, i) == noEdgeValue)
                 {
-                    throw new ArgumentException();
+                    throw new ArgumentException(); // aucun arc dans les deux sens
                 }
 
-                adjacency.SetValue(i, j, noEdgeValue); // suppression i->j
-                adjacency.SetValue(j, i, noEdgeValue); // suppression j->i
+                adjacency.SetValue(i, j, noEdgeValue); // suppression i -> j
+                adjacency.SetValue(j, i, noEdgeValue); // suppression j -> i
             }
         }
 
@@ -243,21 +250,23 @@
         public float GetEdgeWeight(string sourceName, string destinationName)
         {
             // TODO : implémenter
-            if (!nameToIndex.ContainsKey(sourceName) || !nameToIndex.ContainsKey(destinationName)) // vérifie existence sommets
+
+            if (!nameToIndex.ContainsKey(sourceName) || !nameToIndex.ContainsKey(destinationName))
             {
                 throw new ArgumentException();
             }
 
-            int i = nameToIndex[sourceName]; // indice source
-            int j = nameToIndex[destinationName]; // indice destination
+            int i = nameToIndex[sourceName];
+            int j = nameToIndex[destinationName];
 
             float w = adjacency.GetValue(i, j); // récupération du poids
-            if (w == noEdgeValue) // pas d'arc
+
+            if (w == noEdgeValue || float.IsInfinity(w)) // vérifie existence
             {
                 throw new ArgumentException();
             }
 
-            return w; // retourne poids
+            return w; // retourne le poids
         }
 
         /* Affecte le poids l'arc allant du sommet nommé `sourceName` au sommet nommé `destinationName` à `weight` 
@@ -267,41 +276,39 @@
         public void SetEdgeWeight(string sourceName, string destinationName, float weight)
         {
             // TODO : implémenter
-            if (!nameToIndex.ContainsKey(sourceName) || !nameToIndex.ContainsKey(destinationName)) // vérifie existence sommets
+
+            if (!nameToIndex.ContainsKey(sourceName) || !nameToIndex.ContainsKey(destinationName))
             {
                 throw new ArgumentException();
             }
 
-            int i = nameToIndex[sourceName]; // indice source
-            int j = nameToIndex[destinationName]; // indice destination
+            int i = nameToIndex[sourceName];
+            int j = nameToIndex[destinationName];
 
-            adjacency.SetValue(i, j, weight); // modifie poids
+            adjacency.SetValue(i, j, weight); // mise à jour du poids
 
             if (!directed) // si non orienté
             {
-                adjacency.SetValue(j, i, weight); // symétrie
+                adjacency.SetValue(j, i, weight); // on maintient la symétrie
             }
         }
 
-        // TODO : ajouter toutes les méthodes que vous jugerez pertinentes 
+        // TODO : ajouter toutes les méthodes que vous jugerez pertinentes
+
         private void RebuildIndex()
         {
             nameToIndex.Clear(); // on vide le dictionnaire
 
-            int k = 0;
-            while (k < vertexNames.Count) // on reconstruit
+            for (int k = 0; k < vertexNames.Count; k++) // on parcourt tous les sommets
             {
-                nameToIndex.Add(vertexNames[k], k); // nouveau mapping nom -> index
-                k++;
+                nameToIndex.Add(vertexNames[k], k); // on recrée le mapping nom -> index
             }
         }
 
         // Retourne la liste des noms des sommets
         public List<string> GetVertexNames()
         {
-            return new List<string>(vertexNames);
+            return new List<string>(vertexNames); // retourne une copie (évite modification externe)
         }
     }
-
-
 }
