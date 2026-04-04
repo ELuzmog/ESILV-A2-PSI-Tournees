@@ -5,119 +5,42 @@
     public class Little
     {
         // TODO : ajouter tous les attributs que vous jugerez pertinents 
-        private Graph graph; // référence vers le graphe contenant les villes et les coûts
+        private Graph graph; // stockage du graphe
+        private float bestCost = float.PositiveInfinity; // meilleure solution trouvée (borne sup initialisée à +infini)
+        private List<(string, string)> bestTour = new List<(string, string)>(); // meilleure tournée trouvée jusqu'à présent
 
         // Instancie le planificateur en spécifiant le graphe modélisant un problème de voyageur de commerce
         public Little(Graph graph)
         {
             // TODO : implémenter
-            this.graph = graph; // on stocke le graphe pour l'utiliser plus tard
+            this.graph = graph; // on mémorise le graphe pour l'utiliser dans l'algorithme
         }
 
         // Trouve la tournée optimale dans le graphe `this.graph`
         // (c'est à dire le cycle hamiltonien de plus faible coût)
-        public Tour ComputeOptimalTour() // Trouve la tournée optimale (cycle hamiltonien minimum)
+        public Tour ComputeOptimalTour()
         {
             // TODO : implémenter
 
-            int n = graph.Order; // nombre de sommets (villes)
+            int n = graph.Order; // nombre de villes (taille du problème)
+            List<string> names = graph.GetVertexNames(); // liste des noms des sommets
 
-            // récupération des noms des sommets
-            List<string> names = graph.GetVertexNames();
+            Matrix m = BuildCostMatrix(names); // construction de la matrice des coûts initiale
 
-            // construction matrice des coûts
-            Matrix m = new Matrix(n, n, 0);
+            Solve(m, new List<(string, string)>(), 0, names); // lancement de l'algorithme récursif
 
-            // remplissage de la matrice des coûts
-            for (int i = 0; i < n; i++) // parcours lignes
+            Tour t = new Tour(); // objet résultat
+
+            foreach (var s in bestTour) // on parcourt les arcs de la meilleure solution
             {
-                for (int j = 0; j < n; j++) // parcours colonnes
-                {
-                    if (i == j) // cas diagonale (pas de boucle sur soi-même)
-                    {
-                        m.SetValue(i, j, float.PositiveInfinity); // interdit
-                    }
-                    else
-                    {
-                        try
-                        {
-                            // on récupère le poids réel dans le graphe
-                            float w = graph.GetEdgeWeight(names[i], names[j]);
-                            m.SetValue(i, j, w); // on le met dans la matrice
-                        }
-                        catch
-                        {
-                            // si pas d'arc -> coût infini
-                            m.SetValue(i, j, float.PositiveInfinity);
-                        }
-                    }
-                }
+                float w = graph.GetEdgeWeight(s.Item1, s.Item2); // récupération du poids réel
+                t.AddSegment(s, w); // ajout dans la tournée finale
             }
 
-            // liste des arcs sélectionnés dans la solution
-            List<(string source, string destination)> includedSegments = new List<(string, string)>();
-
-            // boucle principale (construction progressive de la solution)
-            while (includedSegments.Count < n)
-            {
-                // réduction de la matrice
-                ReduceMatrix(m);
-
-                // on choisit l’arc avec le regret maximal
-                var (i, j, _) = GetMaxRegret(m);
-
-                // si aucun choix valide -> on arrête
-                if (i == -1 || j == -1)
-                {
-                    break;
-                }
-
-                var segment = (names[i], names[j]);
-
-                // on vérifie si cet arc ne crée pas un sous-tour interdit
-                if (!IsForbiddenSegment(segment, includedSegments, n))
-                {
-                    includedSegments.Add(segment); // on accepte l’arc
-
-                    // on interdit le retour direct (évite cycle de taille 2)
-                    m.SetValue(j, i, float.PositiveInfinity);
-
-                    // on bloque la ligne i (plus de départ depuis i) et la colonne j (plus d'arrivée vers j)
-                    for (int k = 0; k < n; k++)
-                    {
-                        m.SetValue(i, k, float.PositiveInfinity);
-                        m.SetValue(k, j, float.PositiveInfinity);
-                    }
-                }
-                else
-                {
-                    // sinon on exclut cet arc
-                    m.SetValue(i, j, float.PositiveInfinity);
-                }
-            }
-
-            // construction de l'objet Tour final
-            Tour tour = new Tour();
-
-            // on transforme les arcs sélectionnés en tournée réelle
-            foreach (var s in includedSegments)
-            {
-                try
-                {
-                    float w = graph.GetEdgeWeight(s.source, s.destination); // poids réel
-                    tour.AddSegment(s, w); // ajout au tour
-                }
-                catch
-                {
-                    // ignore si problème (sécurité)
-                }
-            }
-
-            return tour; // ignore si problème (sécurité)
+            return t; // retourne la meilleure tournée trouvée
         }
 
         // --- Méthodes utilitaires réalisant des étapes de l'algorithme de Little
-
 
         // Réduit la matrice `m` et revoie la valeur totale de la réduction
         // Après appel à cette méthode, la matrice `m` est *modifiée*.
@@ -125,62 +48,59 @@
         {
             // TODO : implémenter
 
-            float reduction = 0; // total des réductions (borne inférieure)
+            float reduction = 0; // coût total ajouté (borne inférieure)
 
-            // --- Réduction des lignes ---
-            for (int i = 0; i < m.NbRows; i++)
+            // réduction lignes
+            for (int i = 0; i < m.NbRows; i++) // on parcourt chaque ligne
             {
-                float min = float.PositiveInfinity; // minimum de la ligne
+                float min = float.PositiveInfinity; // on cherche le minimum de la ligne
 
-                for (int j = 0; j < m.NbColumns; j++)
+                for (int j = 0; j < m.NbColumns; j++) // parcours des colonnes
                 {
-                    float v = m.GetValue(i, j); // valeur cellule
+                    float v = m.GetValue(i, j); // valeur de la cellule
                     if (v < min)
                     {
                         min = v; // mise à jour du minimum
                     }
                 }
 
-                // si minimum valide (>0 et diférent d'infini)
-                if (min != float.PositiveInfinity && min > 0)
+                if (min != float.PositiveInfinity && min > 0) // si réduction utile
                 {
-                    reduction += min; // ajout au coût total
+                    reduction += min; // on ajoute à la borne
 
-                    for (int j = 0; j < m.NbColumns; j++)
+                    for (int j = 0; j < m.NbColumns; j++) // on soustrait le minimum à la ligne
                     {
-                        float v = m.GetValue(i, j);
-
-                        if (v != float.PositiveInfinity)
+                        if (!float.IsInfinity(m.GetValue(i, j))) // on ignore les infinis
                         {
-                            m.SetValue(i, j, v - min); // soustraction du minimum
+                            m.SetValue(i, j, m.GetValue(i, j) - min); // réduction effective
                         }
                     }
                 }
             }
 
-            // --- Réduction des colonnes ---
-            for (int j = 0; j < m.NbColumns; j++)
+            // réduction colonnes
+            for (int j = 0; j < m.NbColumns; j++) // parcours colonnes
             {
-                float min = float.PositiveInfinity;
+                float min = float.PositiveInfinity; // minimum colonne
 
-                for (int i = 0; i < m.NbRows; i++)
+                for (int i = 0; i < m.NbRows; i++) // parcours lignes
                 {
                     float v = m.GetValue(i, j);
                     if (v < min)
-                        min = v;
+                    {
+                        min = v; // mise à jour
+                    }
                 }
 
-                if (min != float.PositiveInfinity && min > 0)
+                if (min != float.PositiveInfinity && min > 0) // si réduction possible
                 {
-                    reduction += min;
+                    reduction += min; // ajout au coût
 
-                    for (int i = 0; i < m.NbRows; i++)
+                    for (int i = 0; i < m.NbRows; i++) // soustraction colonne
                     {
-                        float v = m.GetValue(i, j);
-
-                        if (v != float.PositiveInfinity)
+                        if (!float.IsInfinity(m.GetValue(i, j)))
                         {
-                            m.SetValue(i, j, v - min);
+                            m.SetValue(i, j, m.GetValue(i, j) - min);
                         }
                     }
                 }
@@ -195,45 +115,38 @@
         {
             // TODO : implémenter
 
-            int bestI = -1; // meilleure ligne
-            int bestJ = -1; // meilleure colonne
-            float bestRegret = -1; // regret max
+            int bestI = -1; // meilleure ligne trouvée
+            int bestJ = -1; // meilleure colonne trouvée
+            float bestRegret = -1; // meilleur regret
 
-            for (int i = 0; i < m.NbRows; i++)
+            for (int i = 0; i < m.NbRows; i++) // parcours lignes
             {
-                for (int j = 0; j < m.NbColumns; j++)
+                for (int j = 0; j < m.NbColumns; j++) // parcours colonnes
                 {
-                    // on ne regarde que les zéros (arcs candidats)
-                    if (m.GetValue(i, j) == 0)
+                    if (m.GetValue(i, j) == 0) // on ne regarde que les zéros (candidats)
                     {
-                        float minRow = float.PositiveInfinity;
-                        float minCol = float.PositiveInfinity;
+                        float minRow = float.PositiveInfinity; // min ligne hors j
+                        float minCol = float.PositiveInfinity; // min colonne hors i
 
-                        // min ligne (hors j)
-                        for (int k = 0; k < m.NbColumns; k++)
+                        for (int k = 0; k < m.NbColumns; k++) // parcours ligne
                         {
                             if (k != j)
                             {
-                                float v = m.GetValue(i, k);
-                                if (v < minRow)
-                                    minRow = v;
+                                minRow = Math.Min(minRow, m.GetValue(i, k)); // minimum ligne
                             }
                         }
 
-                        // min colonne (hors i)
-                        for (int k = 0; k < m.NbRows; k++)
+                        for (int k = 0; k < m.NbRows; k++) // parcours colonne
                         {
                             if (k != i)
                             {
-                                float v = m.GetValue(k, j);
-                                if (v < minCol)
-                                    minCol = v;
+                                minCol = Math.Min(minCol, m.GetValue(k, j)); // minimum colonne
                             }
                         }
 
-                        float regret = minRow + minCol; // calcul regret
+                        float regret = minRow + minCol; // calcul du regret
 
-                        if (regret > bestRegret) // on garde le max
+                        if (regret > bestRegret) // on garde le maximum
                         {
                             bestRegret = regret;
                             bestI = i;
@@ -243,8 +156,7 @@
                 }
             }
 
-            return (bestI, bestJ, bestRegret);
-
+            return (bestI, bestJ, bestRegret); // retourne la meilleure position
         }
 
         /* Renvoie vrai si le segment `segment` est un trajet parasite, c'est-à-dire s'il ferme prématurément la tournée incluant les trajets contenus dans `includedSegments`
@@ -252,41 +164,172 @@
          */
         public static bool IsForbiddenSegment((string source, string destination) segment, List<(string source, string destination)> includedSegments, int nbCities)
         {
-
             // TODO : implémenter
 
-            if (includedSegments.Count == 0)
+            // On crée une copie de la liste des segments déjà inclus et on ajoute le nouveau segment que l'on souhaite tester
+            List<(string source, string destination)> segments = new List<(string source, string destination)>(includedSegments);
+            segments.Add(segment);
+
+            // Pour chaque sommet de départ possible
+            for (int i = 0; i < segments.Count; i++)
             {
-                return false; // aucun risque de cycle
-            }
+                string start = segments[i].source; // point de départ du parcours
+                string current = start; // sommet courant dans le parcours
+                int count = 0; // nombre de sommets visités
 
-            string start = segment.destination; // point de départ
-            string end = segment.source; // objectif (boucler)
+                bool finished = false; // indique si on ne peut plus avancer
 
-            int count = 1; // longueur du chemin
-            bool found = true;
-
-            // on suit les arcs existants pour voir si on boucle
-            while (found && start != end)
-            {
-                found = false;
-
-                foreach (var s in includedSegments)
+                // On suit les arcs comme une chaîne
+                while (!finished)
                 {
-                    if (s.source == start) // on avance
+                    finished = true; // on suppose qu'on ne va pas trouver de suite
+
+                    for (int j = 0; j < segments.Count; j++)
                     {
-                        start = s.destination;
-                        count++;
-                        found = true;
+                        if (segments[j].source == current) // si un segment part du sommet courant
+                        {
+                            current = segments[j].destination; // on avance
+                            count++; // on compte un sommet de plus
+                            finished = false; // on a trouvé une suite
+
+                            break; // on sort du for pour continuer le while
+                        }
+                    }
+
+                    // Si on revient au point de départ → cycle détecté
+                    if (current == start)
+                    {
+                        // Si le cycle ne contient pas toutes les villes → sous-tour interdit
+                        if (count < nbCities)
+                        {
+                            return true;
+                        }
+                        else
+                        {
+                            return false; // cycle complet autorisé
+                        }
                     }
                 }
             }
 
-            // si on boucle avant d’avoir visité toutes les villes -> interdit
-            return (start == end && count < nbCities);
+            // Aucun sous-tour détecté -> segment autorisé
+            return false;
         }
 
         // TODO : ajouter toutes les méthodes que vous jugerez pertinentes 
 
+        /* Méthode récursive principale de l'algorithme de Little
+         * Elle explore l’arbre de recherche en construisant progressivement une tournée
+         * Paramètres :
+         * - m : matrice des coûts (modifiée à chaque étape)
+         * - current : liste des arcs déjà sélectionnés
+         * - cost : borne inférieure actuelle
+         * - names : correspondance indices -> noms des sommets
+         */
+        private void Solve(Matrix m, List<(string, string)> current, float cost, List<string> names)
+        {
+            cost += ReduceMatrix(m); // mise à jour de la borne inférieure
+
+            if (cost >= bestCost)
+            {
+                return; // inutile de continuer si pire que la meilleure solution
+            }
+
+            if (current.Count == names.Count) // si tous les arcs sont choisis
+            {
+                bestCost = cost; // mise à jour du meilleur coût
+                bestTour = new List<(string, string)>(current); // sauvegarde de la solution
+                return;
+            }
+
+            var (i, j, _) = GetMaxRegret(m); // choix du meilleur arc (regret max)
+
+            if (i == -1) return; // aucun choix possible
+
+            var edge = (names[i], names[j]); // conversion indices -> noms
+
+            // branche inclusion
+            if (!IsForbiddenSegment(edge, current, names.Count)) // vérifie qu'on ne crée pas un cycle interdit
+            {
+                Matrix m1 = CopyMatrix(m); // copie de la matrice
+                List<(string, string)> cur1 = new List<(string, string)>(current); // copie de la solution
+
+                cur1.Add(edge); // ajout du segment
+
+                for (int k = 0; k < m1.NbColumns; k++)
+                {
+                    m1.SetValue(i, k, float.PositiveInfinity); // bloque la ligne
+                }
+
+                for (int k = 0; k < m1.NbRows; k++)
+                {
+                    m1.SetValue(k, j, float.PositiveInfinity); // bloque la colonne
+                }
+
+                m1.SetValue(j, i, float.PositiveInfinity); // interdit retour direct
+
+                Solve(m1, cur1, cost, names); // appel récursif
+            }
+
+            // branche exclusion
+            Matrix m2 = CopyMatrix(m); // copie matrice
+            m2.SetValue(i, j, float.PositiveInfinity); // interdit cet arc
+
+            Solve(m2, current, cost, names); // appel récursif
+        }
+
+        /* Construit la matrice des coûts à partir du graphe
+         * Chaque case (i,j) contient le coût de l'arc i -> j
+         * Si aucun arc n'existe, on met +infini
+         * La diagonale est aussi mise à +infini (pas de boucle sur soi-même)
+         */
+        private Matrix BuildCostMatrix(List<string> names)
+        {
+            int n = names.Count; // nombre de sommets
+            Matrix m = new Matrix(n, n, 0); // création matrice
+
+            for (int i = 0; i < n; i++) // lignes
+            {
+                for (int j = 0; j < n; j++) // colonnes
+                {
+                    if (i == j) // diagonale
+                    {
+                        m.SetValue(i, j, float.PositiveInfinity); // interdit boucle
+                    }
+                    else
+                    {
+                        try
+                        {
+                            m.SetValue(i, j, graph.GetEdgeWeight(names[i], names[j])); // poids réel
+                        }
+                        catch
+                        {
+                            m.SetValue(i, j, float.PositiveInfinity); // pas d'arc = infini
+                        }
+                    }
+                }
+            }
+
+            return m; // retourne matrice
+        }
+
+        /* Crée une copie complète d'une matrice
+         * Nécessaire car chaque branche doit manipuler sa propre matrice
+         * Sans copie, toutes les branches modifieraient la même matrice -> bug
+         */
+        private Matrix CopyMatrix(Matrix m)
+        {
+            Matrix copy = new Matrix(m.NbRows, m.NbColumns, 0); // nouvelle matrice
+
+            for (int i = 0; i < m.NbRows; i++) // lignes
+            {
+                for (int j = 0; j < m.NbColumns; j++) // colonnes
+                {
+                    copy.SetValue(i, j, m.GetValue(i, j)); // copie valeur par valeur
+                }
+            }
+
+            return copy; // retourne copie indépendante
+        }
     }
 }
