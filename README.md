@@ -1,158 +1,180 @@
-# 🚀 Projet A2 PSI - Graphes & Algorithme de Little
+# 🚀 Projet A2 PSI – Graphes & TSP (Algorithme de Little)
 
-## 👥 Auteurs
+---
 
--   Joseph PHAM\
--   Eliot OHAYON\
--   Lilian TEILLAGORRY
+## 📌 Description du projet
 
-------------------------------------------------------------------------
+Ce projet a pour objectif de modéliser un graphe en C# puis de résoudre le problème du voyageur de commerce (TSP) à l’aide de l’algorithme de Little.
 
-## 📌 Objectif du projet
+Le projet est divisé en deux grandes parties :
+- **Objectif 1 : implémentation d’un graphe basé sur une matrice**
+- **Objectif 2 : implémentation de l’algorithme de Little**
 
-Ce projet a pour but d'implémenter :
-
-1.  **Une structure de graphe générique**
-2.  **Une matrice dynamique**
-3.  **L'algorithme de Little** pour résoudre le problème du voyageur de
-    commerce (TSP)
-
-------------------------------------------------------------------------
+---
 
 ## ⚠️ Environnement de développement
 
 👉 Ce projet a été réalisé avec **Visual Studio 2026**.
 
-Il est **fortement recommandé d'utiliser cette version** pour éviter :
-\* les problèmes de compatibilité \* les erreurs liées aux dépendances
-\* les différences de comportement dans les tests
+Il est fortement recommandé d'utiliser cette version pour éviter :
+- les problèmes de compatibilité  
+- les erreurs liées aux dépendances  
+- les différences de comportement dans les tests  
 
-------------------------------------------------------------------------
+---
 
-## 🧱 Partie 1 --- Modélisation du graphe
+## 👥 Auteurs
 
-### 📊 Structure choisie
+- Joseph PHAM  
+- Eliot OHAYON  
+- Lilian TEILLAGORRY  
 
-Le graphe est représenté par :
+---
 
--   Une **matrice d'adjacence** (`Matrix`)
--   Une liste de noms de sommets (`List<string>`)
--   Une liste de valeurs associées (`List<float>`)
--   Un dictionnaire (`Dictionary<string, int>`)
+# 🧩 Objectif 1 – Implémentation du Graphe
 
-------------------------------------------------------------------------
+## 🎯 Objectif
 
-### ⚙️ Justification des choix
+Implémenter un type **Graph** basé sur une **matrice d’adjacence**, permettant de modéliser un graphe orienté ou non orienté.
 
--   `List<T>` → accès indexé en **O(1)**
--   `Dictionary<TKey, TValue>` → accès en **O(1)**
--   Matrice → accès direct aux arcs
+---
 
-------------------------------------------------------------------------
+## 🏗️ Architecture
 
-### 📌 Complexité des opérations principales
+Le projet repose principalement sur deux classes :
 
-  Opération            Complexité
-  -------------------- ------------
-  Accès sommet (nom)   O(1)
-  Accès arc            O(1)
-  Ajout sommet         O(n)
-  Suppression sommet   O(n²)
-  Ajout arc            O(1)
+### 🔹 Matrix
+- Représente une matrice d’adjacence
+- Permet de stocker les poids des arcs
 
-------------------------------------------------------------------------
+### 🔹 Graph
+- Gère les sommets
+- Utilise Matrix pour stocker les relations
+- Supporte graphes orientés et non orientés
 
-## 🧮 Partie 2 --- Classe Matrix
+---
 
-### 📊 Structure
+## ⚙️ Fonctionnalités implémentées
 
-``` csharp
-List<List<float>>
-```
+### Matrix
+- Ajout / suppression de lignes et colonnes  
+- Accès et modification des valeurs  
 
-### ✔ Avantages
+### Graph
+- Ajout / suppression de sommets  
+- Ajout / suppression d’arêtes  
+- Accès aux voisins  
+- Accès au poids des arcs  
 
--   Accès direct en O(1)
--   Structure dynamique
--   Facilement extensible
+---
 
-------------------------------------------------------------------------
+## 📊 Complexité – Matrix
 
-### 📌 Complexité (Objectif 3)
+| Opération            | Complexité |
+|---------------------|-----------|
+| AddRow(i)           | O(n) |
+| AddColumn(j)        | O(n) |
+| RemoveRow(i)        | O(n) |
+| RemoveColumn(j)     | O(n) |
+| GetValue(i, j)      | O(1) |
+| SetValue(i, j)      | O(1) |
 
-  Méthode        Complexité
-  -------------- ------------
-  GetValue       O(1)
-  SetValue       O(1)
-  AddRow         O(n)
-  AddColumn      O(m)
-  RemoveRow      O(n)
-  RemoveColumn   O(m)
+---
 
-------------------------------------------------------------------------
+## 📊 Complexité – Graph
 
-## 🧠 Partie 3 --- Algorithme de Little
+| Opération                         | Complexité |
+|----------------------------------|-----------|
+| AddVertex(name)                  | O(n²) |
+| RemoveVertex(name)               | O(n²) |
+| GetVertexValue(name)             | O(1) |
+| SetVertexValue(name)             | O(1) |
+| GetNeighbors(vertex)             | O(n) |
+| AddEdge(u, v)                    | O(1) |
+| RemoveEdge(u, v)                 | O(1) |
+| GetEdgeWeight(u, v)              | O(1) |
+| SetEdgeWeight(u, v)              | O(1) |
 
-### 🎯 Objectif
+---
 
-Trouver la tournée optimale (cycle hamiltonien de coût minimal).
+## 🧪 Tests unitaires
 
-------------------------------------------------------------------------
+Deux campagnes de tests :
+- **MatrixTests**
+- **GraphTests**
 
-### ⚙️ Principe
+---
 
-L'algorithme repose sur :
+# 🚚 Objectif 2 – Algorithme de Little (TSP)
 
--   Réduction de matrice\
--   Calcul du regret\
--   Branch and Bound
+## 🎯 Objectif
 
-------------------------------------------------------------------------
+Implémenter un algorithme permettant de résoudre le problème du voyageur de commerce (TSP).
 
-### 🔁 Implémentation choisie
+---
 
-Version simplifiée :
+## 🧠 Principe de l’algorithme
 
--   sélection du regret maximal\
--   gestion des contraintes\
--   évitement des sous-tours
+L’algorithme de Little repose sur une stratégie de **Branch & Bound**.
 
-------------------------------------------------------------------------
+### Étapes principales :
+1. Réduction de matrice  
+2. Calcul des regrets  
+3. Séparation (inclusion / exclusion d’un arc)  
+4. Élagage des branches  
 
-### 📌 Méthodes implémentées
+---
 
-  Méthode              Complexité
-  -------------------- ------------
-  ReduceMatrix         O(n²)
-  GetMaxRegret         O(n³)
-  IsForbiddenSegment   O(n²)
-  ComputeOptimalTour   ≈ O(n⁴)
+## ⚙️ Méthodes implémentées
 
-------------------------------------------------------------------------
+### Little
+- ReduceMatrix()  
+- GetMaxRegret()  
+- IsForbiddenSegment()  
+- ComputeOptimalTour()  
 
-## 🔄 Exemple
+### Tour
+- Gestion des segments  
+- Calcul du coût  
+- Vérification d’appartenance  
 
-Villes :
+---
 
-A, B, C, D, E, F
+## 📊 Complexité
 
-Solution :
+| Approche | Complexité |
+|----------|-----------|
+| Force brute | O(n!) |
+| Algorithme de Little | O(cⁿ) |
 
-AC -> CF -> FB -> BE -> ED -> DA\
-Coût = 20
+---
 
-------------------------------------------------------------------------
+## 🧪 Tests unitaires
 
-## 💡 Points importants
+Campagne :
+- **LittleTests**
 
--   Utilisation de `float.PositiveInfinity`
--   Structures optimisées (`List`, `Dictionary`)
--   Code modulaire et lisible
+---
 
-------------------------------------------------------------------------
+## 🖥️ Programme de test
 
-## 📚 Références
+Permet de :
+- créer un graphe  
+- exécuter l’algorithme  
+- afficher la tournée  
 
--   Cours ESILV\
--   Documentation Microsoft :\
-    https://learn.microsoft.com/fr-fr/dotnet/standard/collections/commonly-used-collection-types
+---
+
+# ✅ Conclusion
+
+Ce projet permet de comprendre :
+- la modélisation de graphes  
+- les matrices  
+- un algorithme d’optimisation avancé  
+- l’importance des tests unitaires  
+
+---
+
+# 📎 Remarque
+
+Le projet respecte les contraintes imposées et les tests fournis.
