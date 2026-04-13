@@ -91,18 +91,16 @@ namespace TourneeFutee
 
                 for (int i = 0; i < names.Count; i++)
                 {
-                    string name = names[i];
-
                     string sqlSommet = "INSERT INTO Sommet(nom, valeur, graphe_id, indice) VALUES (@n, @v, @g, @i); SELECT LAST_INSERT_ID();";
                     MySqlCommand cmdSommet = new MySqlCommand(sqlSommet, conn);
 
-                    cmdSommet.Parameters.AddWithValue("@n", name);
-                    cmdSommet.Parameters.AddWithValue("@v", g.GetVertexValue(name));
+                    cmdSommet.Parameters.AddWithValue("@n", names[i]);
+                    cmdSommet.Parameters.AddWithValue("@v", g.GetVertexValue(names[i]));
                     cmdSommet.Parameters.AddWithValue("@g", graphId);
                     cmdSommet.Parameters.AddWithValue("@i", i);
 
                     uint idSommet = Convert.ToUInt32(cmdSommet.ExecuteScalar());
-                    map.Add(name, idSommet);
+                    map.Add(names[i], idSommet);
                 }
 
                 // 3. Arcs
@@ -110,19 +108,22 @@ namespace TourneeFutee
                 {
                     for (int j = 0; j < names.Count; j++)
                     {
-                        string src = names[i];
-                        string dst = names[j];
+                        // éviter doublons si non orienté
+                        if (!g.Directed && j <= i)
+                        {
+                            continue;
+                        }
 
                         try
                         {
-                            float w = g.GetEdgeWeight(src, dst);
+                            float w = g.GetEdgeWeight(names[i], names[j]);
 
                             string sqlArc = "INSERT INTO Arc(graphe_id, sommet_source, sommet_dest, poids) VALUES (@g, @s, @d, @p)";
                             MySqlCommand cmdArc = new MySqlCommand(sqlArc, conn);
 
                             cmdArc.Parameters.AddWithValue("@g", graphId);
-                            cmdArc.Parameters.AddWithValue("@s", map[src]);
-                            cmdArc.Parameters.AddWithValue("@d", map[dst]);
+                            cmdArc.Parameters.AddWithValue("@s", map[names[i]]);
+                            cmdArc.Parameters.AddWithValue("@d", map[names[j]]);
                             cmdArc.Parameters.AddWithValue("@p", w);
 
                             cmdArc.ExecuteNonQuery();
@@ -163,8 +164,13 @@ namespace TourneeFutee
                 MySqlCommand cmd = new MySqlCommand(sql, conn);
                 cmd.Parameters.AddWithValue("@id", id);
 
-                bool oriented = Convert.ToBoolean(cmd.ExecuteScalar());
+                object res = cmd.ExecuteScalar();
+                if (res == null)
+                {
+                    throw new Exception("Graphe introuvable");
+                }
 
+                bool oriented = Convert.ToBoolean(res);
                 Graph g = new Graph(oriented);
 
                 Dictionary<uint, string> map = new Dictionary<uint, string>();
@@ -244,7 +250,7 @@ namespace TourneeFutee
 
                 uint tourId = Convert.ToUInt32(cmd.ExecuteScalar());
 
-                // récupérer sommets du graphe
+                // map sommet
                 Dictionary<string, uint> map = new Dictionary<string, uint>();
 
                 string sqlSommet = "SELECT id, nom FROM Sommet WHERE graphe_id = @g";
@@ -255,10 +261,7 @@ namespace TourneeFutee
                 {
                     while (reader.Read())
                     {
-                        string name = reader["nom"].ToString();
-                        uint sid = Convert.ToUInt32(reader["id"]);
-
-                        map.Add(name, sid);
+                        map.Add(reader["nom"].ToString(), Convert.ToUInt32(reader["id"]));
                     }
                 }
 
@@ -303,19 +306,19 @@ namespace TourneeFutee
             {
                 Tour t = new Tour();
 
-                // 1. récupérer graphe_id
+                // 1. graphe_id
                 string sql = "SELECT graphe_id FROM Tournee WHERE id = @id";
                 MySqlCommand cmd = new MySqlCommand(sql, conn);
                 cmd.Parameters.AddWithValue("@id", id);
 
                 uint graphId = Convert.ToUInt32(cmd.ExecuteScalar());
 
-                // 2. récupérer ordre des sommets
-                string sqlEtape = "SELECT numero_ordre, sommet_id FROM EtapeTournee WHERE tournee_id = @id ORDER BY numero_ordre";
+                // 2. ordre
+                List<uint> ordre = new List<uint>();
+
+                string sqlEtape = "SELECT sommet_id FROM EtapeTournee WHERE tournee_id = @id ORDER BY numero_ordre";
                 MySqlCommand cmdEtape = new MySqlCommand(sqlEtape, conn);
                 cmdEtape.Parameters.AddWithValue("@id", id);
-
-                List<uint> ordre = new List<uint>();
 
                 using (MySqlDataReader reader = cmdEtape.ExecuteReader())
                 {
@@ -325,7 +328,7 @@ namespace TourneeFutee
                     }
                 }
 
-                // 3. récupérer noms
+                // 3. noms
                 Dictionary<uint, string> map = new Dictionary<uint, string>();
 
                 string sqlSommet = "SELECT id, nom FROM Sommet WHERE graphe_id = @g";
@@ -336,10 +339,7 @@ namespace TourneeFutee
                 {
                     while (reader.Read())
                     {
-                        uint sid = Convert.ToUInt32(reader["id"]);
-                        string name = reader["nom"].ToString();
-
-                        map.Add(sid, name);
+                        map.Add(Convert.ToUInt32(reader["id"]), reader["nom"].ToString());
                     }
                 }
 
