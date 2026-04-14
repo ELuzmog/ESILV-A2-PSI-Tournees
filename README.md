@@ -9,6 +9,7 @@ Ce projet a pour objectif de modéliser un graphe en C# puis de résoudre le pro
 Le projet est divisé en deux grandes parties :
 - **Objectif 1 : implémentation d’un graphe basé sur une matrice**
 - **Objectif 2 : implémentation de l’algorithme de Little**
+- **Objectif 3 : persistance des données en base MySQL**
 
 ---
 
@@ -70,30 +71,30 @@ Le projet repose principalement sur deux classes :
 
 ## 📊 Complexité – Matrix
 
-| Opération            | Complexité |
-|---------------------|-----------|
-| AddRow(i)           | O(n) |
-| AddColumn(j)        | O(n) |
-| RemoveRow(i)        | O(n) |
-| RemoveColumn(j)     | O(n) |
-| GetValue(i, j)      | O(1) |
-| SetValue(i, j)      | O(1) |
+| Opération        | Complexité |
+|------------------|-----------|
+| AddRow(i)        | O(n + m)  |
+| AddColumn(j)     | O(m × n)  |
+| RemoveRow(i)     | O(m)      |
+| RemoveColumn(j)  | O(m × n)  |
+| GetValue(i, j)   | O(1)      |
+| SetValue(i, j)   | O(1)      |
 
 ---
 
 ## 📊 Complexité – Graph
 
-| Opération                         | Complexité |
-|----------------------------------|-----------|
-| AddVertex(name)                  | O(n²) |
-| RemoveVertex(name)               | O(n²) |
-| GetVertexValue(name)             | O(1) |
-| SetVertexValue(name)             | O(1) |
-| GetNeighbors(vertex)             | O(n) |
-| AddEdge(u, v)                    | O(1) |
-| RemoveEdge(u, v)                 | O(1) |
-| GetEdgeWeight(u, v)              | O(1) |
-| SetEdgeWeight(u, v)              | O(1) |
+| Opération                                   | Complexité |
+|--------------------------------------------|-----------|
+| AddVertex(name, value)                      | O(n²)     |
+| RemoveVertex(name)                          | O(n²)     |
+| GetVertexValue(name)                        | O(1)      |
+| SetVertexValue(name)                        | O(1)      |
+| GetNeighbors(vertexName)                    | O(n)      |
+| AddEdge(sourceName, destinationName)        | O(1)      |
+| RemoveEdge(sourceName, destinationName)     | O(1)      |
+| GetEdgeWeight(i, j)                         | O(1)      |
+| SetEdgeWeight(i, j, w)                      | O(1)      |
 
 ---
 
@@ -165,6 +166,24 @@ Permet de :
 
 ---
 
+# 💾 Objectif 3 – Persistance en base de données (MySQL)
+
+## ⚙️ Fonctionnalités
+
+- Sauvegarde / chargement des graphes  
+- Sauvegarde / chargement des tournées  
+- Conservation de l’ordre des sommets  
+- Reconstruction fidèle des objets  
+
+---
+
+## 🧪 Tests
+
+- PersistanceTests  
+- Vérification complète save/load
+
+---
+
 # ✅ Conclusion
 
 Ce projet permet de comprendre :
@@ -172,6 +191,7 @@ Ce projet permet de comprendre :
 - les matrices  
 - un algorithme d’optimisation avancé  
 - l’importance des tests unitaires  
+- base de données  
 
 ---
 
