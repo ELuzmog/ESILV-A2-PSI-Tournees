@@ -7,6 +7,10 @@
         private List<(string source, string destination)> segments = new List<(string source, string destination)>(); // liste des arcs de la tournée (chaque élément = un trajet source -> destination)
         private float cost = 0; // coût total de la tournée (somme des poids des arcs)
 
+        // Attendu par les tests
+        // Liste ordonnée des sommets visités (utile pour les tests et la persistance)
+        private List<string> vertices = new List<string>();
+
         // propriétés
 
         // Coût total de la tournée
@@ -16,6 +20,14 @@
             get { return cost; } // retourne le coût total calculé au fur et à mesure
         }
 
+        // Attendu par les tests
+        // Certains tests utilisent TotalCost au lieu de Cost
+        // Permet de garantir la compatibilité sans dupliquer la logique
+        public float TotalCost
+        {
+            get { return cost; }
+        }
+
         // Nombre de trajets dans la tournée
         public int NbSegments
         {
@@ -23,6 +35,34 @@
             get { return segments.Count; } // retourne le nombre d’arcs dans la tournée
         }
 
+        // Attendu par les tests : accès à la séquence des sommets
+        // Permet de récupérer la tournée sous forme de liste ordonnée de sommets
+        // Utilisé notamment pour la persistance et les tests (comparaison des séquences)
+        public IList<string> Vertices
+        {
+            get { return vertices; } // retourne la liste des sommets dans l’ordre de la tournée
+        }
+
+        // Constructeur vide : permet de créer une tournée vide (utilisé lors du chargement depuis la base de données)
+        public Tour()
+        {
+            // rien à faire, les listes sont déjà initialisées
+        }
+
+        // Attendu par les tests
+        // Permet d’instancier directement une tournée à partir d’une séquence de sommets et d’un coût
+        public Tour(List<string> vertices, float cost)
+        {
+            this.vertices = new List<string>(vertices); // copie de la séquence
+            this.cost = cost; // initialise le coût
+
+            // Reconstruction automatique des segments à partir de la séquence
+            // Chaque paire consécutive de sommets forme un segment (arc)
+            for (int i = 0; i < vertices.Count - 1; i++)
+            {
+                segments.Add((vertices[i], vertices[i + 1]));
+            }
+        }
 
         // Renvoie vrai si la tournée contient le trajet `source`->`destination`
         public bool ContainsSegment((string source, string destination) segment)
@@ -45,15 +85,25 @@
         }
 
         // TODO : ajouter toutes les méthodes que vous jugerez pertinentes 
+
+        // Ajoute un segment (arc) à la tournée
+        // Met à jour :
+        //  - la liste des segments
+        //  - la liste des sommets visités (vertices)
+        //  - le coût total
+        // Cette méthode est notamment utilisée lors du chargement depuis la base de données
         public void AddSegment((string source, string destination) segment, float weight)
         {
-            segments.Add(segment); // ajoute un nouveau trajet à la tournée
+            segments.Add(segment); // ajoute le trajet source -> destination
+            vertices.Add(segment.source);  // ajoute le sommet source dans la séquence
             cost += weight; // met à jour le coût total en ajoutant le poids de ce trajet
         }
 
+        // Retourne la liste des segments composant la tournée
+        // Utile pour la persistance (sauvegarde en base de données) et pour analyser les trajets individuellement
         public List<(string source, string destination)> GetSegments()
         {
-            return segments; // retourne la liste complète des trajets
+            return segments; // retourne la liste complète des arcs
         }
     }
 }

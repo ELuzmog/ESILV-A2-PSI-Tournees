@@ -1,11 +1,12 @@
-﻿namespace TourneeFutee
+﻿using System;
+using System.Collections.Generic;
+
+namespace TourneeFutee
 {
     internal class Program
     {
         static void Main(string[] args)
         {
-            // TODO : faire vos propres tests ici
-
             Console.WriteLine("=== TEST GRAPH ===");
 
             // Création d’un graphe non orienté
@@ -35,12 +36,12 @@
                 Console.WriteLine(v);
             }
 
+
+            // TEST LITTLE (TSP)
+
             Console.WriteLine("\n=== TEST LITTLE (TSP) ===");
 
-            // Création du solveur Little
             Little solver = new Little(g);
-
-            // Calcul de la tournée optimale
             Tour t = solver.ComputeOptimalTour();
 
             Console.WriteLine("\nRésultat TSP :");
@@ -49,9 +50,51 @@
             Console.WriteLine("\nNombre de segments : " + t.NbSegments);
             Console.WriteLine("Coût total : " + t.Cost);
 
+
+            // TEST PERSISTANCE (BDD)
+
+            Console.WriteLine("\n=== TEST PERSISTANCE ===");
+
+            try
+            {
+                // adapte si besoin (mot de passe / nom DB)
+                ServicePersistance service = new ServicePersistance(
+                    "127.0.0.1",
+                    "tourneefutee_test",
+                    "root",
+                    "X*tm&4Gp@nQhs&8pP^7E"
+                );
+
+                // Sauvegarde du graphe
+                uint graphId = service.SaveGraph(g);
+                Console.WriteLine("Graph sauvegardé avec ID : " + graphId);
+
+                // Rechargement du graphe
+                Graph loadedGraph = service.LoadGraph(graphId);
+                Console.WriteLine("Graph rechargé avec " + loadedGraph.Order + " sommets");
+
+                // Sauvegarde de la tournée
+                uint tourId = service.SaveTour(graphId, t);
+                Console.WriteLine("Tour sauvegardée avec ID : " + tourId);
+
+                // Rechargement de la tournée
+                Tour loadedTour = service.LoadTour(tourId);
+
+                Console.WriteLine("\nTour rechargée :");
+                loadedTour.Print();
+
+                Console.WriteLine("Coût rechargé : " + loadedTour.Cost);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Erreur persistance : " + ex.Message);
+            }
+
+
+            // TEST ERREUR
+
             Console.WriteLine("\n=== TEST ERREUR ===");
 
-            // Test erreur (arc inexistant)
             try
             {
                 g.GetEdgeWeight("A", "E");

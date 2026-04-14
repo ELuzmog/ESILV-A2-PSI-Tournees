@@ -13,7 +13,7 @@ namespace TourneeFutee
         // Attributs privés
         // ─────────────────────────────────────────────────────────────────────
 
-        private readonly string _connectionString;
+        private readonly string _connectionString; // chaîne de connexion à la base MySQL
 
         // TODO : si vous avez besoin de maintenir une connexion ouverte,
         //        ajoutez un attribut MySqlConnection ici.
@@ -38,13 +38,13 @@ namespace TourneeFutee
         {
             // TODO : initialiser et ouvrir la connexion à la base de données
             // Exemple :
-            _connectionString = $"server={serverIp};database={dbname};uid={user};pwd={pwd};";
+            _connectionString = $"server={serverIp};database={dbname};uid={user};pwd={pwd};"; // construction de la chaîne de connexion avec les paramètres fournis
 
             // TODO : tester la connexion dès la construction
             //        (ouvrir puis fermer une connexion pour valider les paramètres)
             using (var conn = new MySqlConnection(_connectionString))
             {
-                conn.Open(); // si ça échoue -> exception
+                conn.Open(); // ouvre la connexion (si erreur → exception levée)
             }
         }
 
@@ -72,43 +72,44 @@ namespace TourneeFutee
             // Exemple pour récupérer l'id généré :
             //   uint id = Convert.ToUInt32(cmd.ExecuteScalar());
 
-            using (MySqlConnection conn = OpenConnection())
+            using (MySqlConnection conn = OpenConnection()) // ouvre une connexion à la base
             {
-                // 1. Graphe
+                // 1. Insertion du graphe (orientation + nombre de sommets)
                 string sql = "INSERT INTO Graphe(est_oriente, nb_sommets) VALUES (@o, @n); SELECT LAST_INSERT_ID();";
-                MySqlCommand cmd = new MySqlCommand(sql, conn);
+                MySqlCommand cmd = new MySqlCommand(sql, conn); // création de la commande SQL
 
-                cmd.Parameters.AddWithValue("@o", g.Directed);
-                cmd.Parameters.AddWithValue("@n", g.Order);
+                cmd.Parameters.AddWithValue("@o", g.Directed); // paramètre orientation
+                cmd.Parameters.AddWithValue("@n", g.Order); // paramètre nombre de sommets
 
-                uint graphId = Convert.ToUInt32(cmd.ExecuteScalar());
+                uint graphId = Convert.ToUInt32(cmd.ExecuteScalar()); // récupère l'id généré
 
-                // correspondance nom -> id
+                // dictionnaire pour faire le lien nom sommet -> id en base
                 Dictionary<string, uint> map = new Dictionary<string, uint>();
 
-                // 2. Sommets
+                // 2. Récupération des noms de sommets
                 List<string> names = g.GetVertexNames();
 
+                // insertion de chaque sommet
                 for (int i = 0; i < names.Count; i++)
                 {
                     string sqlSommet = "INSERT INTO Sommet(nom, valeur, graphe_id, indice) VALUES (@n, @v, @g, @i); SELECT LAST_INSERT_ID();";
                     MySqlCommand cmdSommet = new MySqlCommand(sqlSommet, conn);
 
-                    cmdSommet.Parameters.AddWithValue("@n", names[i]);
-                    cmdSommet.Parameters.AddWithValue("@v", g.GetVertexValue(names[i]));
-                    cmdSommet.Parameters.AddWithValue("@g", graphId);
-                    cmdSommet.Parameters.AddWithValue("@i", i);
+                    cmdSommet.Parameters.AddWithValue("@n", names[i]); // nom du sommet
+                    cmdSommet.Parameters.AddWithValue("@v", g.GetVertexValue(names[i])); // valeur associée
+                    cmdSommet.Parameters.AddWithValue("@g", graphId); // id du graphe
+                    cmdSommet.Parameters.AddWithValue("@i", i); // indice dans la matrice
 
-                    uint idSommet = Convert.ToUInt32(cmdSommet.ExecuteScalar());
-                    map.Add(names[i], idSommet);
+                    uint idSommet = Convert.ToUInt32(cmdSommet.ExecuteScalar()); // id généré
+                    map.Add(names[i], idSommet); // sauvegarde correspondance
                 }
 
-                // 3. Arcs
+                // 3. Insertion des arcs
                 for (int i = 0; i < names.Count; i++)
                 {
                     for (int j = 0; j < names.Count; j++)
                     {
-                        // éviter doublons si non orienté
+                        // évite les doublons si graphe non orienté
                         if (!g.Directed && j <= i)
                         {
                             continue;
@@ -116,26 +117,26 @@ namespace TourneeFutee
 
                         try
                         {
-                            float w = g.GetEdgeWeight(names[i], names[j]);
+                            float w = g.GetEdgeWeight(names[i], names[j]); // récupère le poids
 
                             string sqlArc = "INSERT INTO Arc(graphe_id, sommet_source, sommet_dest, poids) VALUES (@g, @s, @d, @p)";
                             MySqlCommand cmdArc = new MySqlCommand(sqlArc, conn);
 
-                            cmdArc.Parameters.AddWithValue("@g", graphId);
-                            cmdArc.Parameters.AddWithValue("@s", map[names[i]]);
-                            cmdArc.Parameters.AddWithValue("@d", map[names[j]]);
-                            cmdArc.Parameters.AddWithValue("@p", w);
+                            cmdArc.Parameters.AddWithValue("@g", graphId); // id graphe
+                            cmdArc.Parameters.AddWithValue("@s", map[names[i]]); // id source
+                            cmdArc.Parameters.AddWithValue("@d", map[names[j]]); // id destination
+                            cmdArc.Parameters.AddWithValue("@p", w); // poids
 
-                            cmdArc.ExecuteNonQuery();
+                            cmdArc.ExecuteNonQuery(); // exécute l'insertion
                         }
                         catch
                         {
-                            // pas d'arc
+                            // si pas d’arc -> exception ignorée
                         }
                     }
                 }
 
-                return graphId;
+                return graphId; // retourne l’id du graphe
             }
         }
 
@@ -159,46 +160,47 @@ namespace TourneeFutee
 
             using (MySqlConnection conn = OpenConnection())
             {
-                // 1. Graphe
+                // 1. Récupération du type de graphe
                 string sql = "SELECT est_oriente FROM Graphe WHERE id = @id";
                 MySqlCommand cmd = new MySqlCommand(sql, conn);
                 cmd.Parameters.AddWithValue("@id", id);
 
-                object res = cmd.ExecuteScalar();
+                object res = cmd.ExecuteScalar(); // exécute la requête
+
                 if (res == null)
                 {
-                    throw new Exception("Graphe introuvable");
+                    throw new Exception("Graphe introuvable"); // si aucun résultat
                 }
 
-                bool oriented = Convert.ToBoolean(res);
-                Graph g = new Graph(oriented);
+                bool oriented = Convert.ToBoolean(res); // conversion booléenne
+                Graph g = new Graph(oriented); // création du graphe
 
-                Dictionary<uint, string> map = new Dictionary<uint, string>();
+                Dictionary<uint, string> map = new Dictionary<uint, string>(); // id -> nom
 
-                // 2. Sommets
+                // 2. Récupération des sommets
                 string sqlSommet = "SELECT id, nom, valeur FROM Sommet WHERE graphe_id = @id ORDER BY indice";
                 MySqlCommand cmdSommet = new MySqlCommand(sqlSommet, conn);
                 cmdSommet.Parameters.AddWithValue("@id", id);
 
-                using (MySqlDataReader reader = cmdSommet.ExecuteReader())
+                using (MySqlDataReader reader = cmdSommet.ExecuteReader()) // lecture ligne par ligne
                 {
                     while (reader.Read())
                     {
-                        uint sid = Convert.ToUInt32(reader["id"]);
-                        string name = reader["nom"].ToString();
+                        uint sid = Convert.ToUInt32(reader["id"]); // id sommet
+                        string name = reader["nom"].ToString(); // nom
 
                         float val = 0;
                         if (reader["valeur"] != DBNull.Value)
                         {
-                            val = Convert.ToSingle(reader["valeur"]);
+                            val = Convert.ToSingle(reader["valeur"]); // valeur si existante
                         }
 
-                        g.AddVertex(name, val);
-                        map.Add(sid, name);
+                        g.AddVertex(name, val); // ajout dans le graphe
+                        map.Add(sid, name); // mapping id -> nom
                     }
                 }
 
-                // 3. Arcs
+                // 3. Récupération des arcs
                 string sqlArc = "SELECT sommet_source, sommet_dest, poids FROM Arc WHERE graphe_id = @id";
                 MySqlCommand cmdArc = new MySqlCommand(sqlArc, conn);
                 cmdArc.Parameters.AddWithValue("@id", id);
@@ -207,15 +209,15 @@ namespace TourneeFutee
                 {
                     while (reader.Read())
                     {
-                        uint s = Convert.ToUInt32(reader["sommet_source"]);
-                        uint d = Convert.ToUInt32(reader["sommet_dest"]);
-                        float w = Convert.ToSingle(reader["poids"]);
+                        uint s = Convert.ToUInt32(reader["sommet_source"]); // id source
+                        uint d = Convert.ToUInt32(reader["sommet_dest"]); // id destination
+                        float w = Convert.ToSingle(reader["poids"]); // poids
 
-                        g.AddEdge(map[s], map[d], w);
+                        g.AddEdge(map[s], map[d], w); // reconstruction de l’arc
                     }
                 }
 
-                return g;
+                return g; // retourne le graphe reconstruit
             }
         }
 
@@ -241,16 +243,16 @@ namespace TourneeFutee
 
             using (MySqlConnection conn = OpenConnection())
             {
-                // 1. Tournee
+                // 1. Récupération du type de graphe
                 string sql = "INSERT INTO Tournee(cout_total, graphe_id) VALUES (@c, @g); SELECT LAST_INSERT_ID();";
                 MySqlCommand cmd = new MySqlCommand(sql, conn);
 
-                cmd.Parameters.AddWithValue("@c", t.Cost);
-                cmd.Parameters.AddWithValue("@g", graphId);
+                cmd.Parameters.AddWithValue("@c", t.Cost); // coût total
+                cmd.Parameters.AddWithValue("@g", graphId); // id du graphe
 
-                uint tourId = Convert.ToUInt32(cmd.ExecuteScalar());
+                uint tourId = Convert.ToUInt32(cmd.ExecuteScalar()); // id généré
 
-                // map sommet
+                // 2. Map nom -> id sommet
                 Dictionary<string, uint> map = new Dictionary<string, uint>();
 
                 string sqlSommet = "SELECT id, nom FROM Sommet WHERE graphe_id = @g";
@@ -265,12 +267,13 @@ namespace TourneeFutee
                     }
                 }
 
-                // 2. Etapes
-                List<(string source, string destination)> segments = t.GetSegments();
+                // Récupération de la séquence complète
+                IList<string> vertices = t.Vertices;
 
-                for (int i = 0; i < segments.Count; i++)
+                // Insertion des étapes dans l’ordre
+                for (int i = 0; i < vertices.Count; i++)
                 {
-                    string name = segments[i].source;
+                    string name = vertices[i];
 
                     string sqlEtape = "INSERT INTO EtapeTournee(tournee_id, numero_ordre, sommet_id) VALUES (@t, @o, @s)";
                     MySqlCommand cmdEtape = new MySqlCommand(sqlEtape, conn);
@@ -304,16 +307,32 @@ namespace TourneeFutee
 
             using (MySqlConnection conn = OpenConnection())
             {
-                Tour t = new Tour();
-
-                // 1. graphe_id
-                string sql = "SELECT graphe_id FROM Tournee WHERE id = @id";
+                // 1. Récupération des infos générales de la tournée
+                string sql = "SELECT cout_total, graphe_id FROM Tournee WHERE id = @id";
                 MySqlCommand cmd = new MySqlCommand(sql, conn);
-                cmd.Parameters.AddWithValue("@id", id);
+                cmd.Parameters.AddWithValue("@id", id); // sécurise la requête avec paramètre
 
-                uint graphId = Convert.ToUInt32(cmd.ExecuteScalar());
+                float cost = 0; // contiendra le coût total de la tournée
+                uint graphId = 0; // contiendra l’id du graphe associé
 
-                // 2. ordre
+                using (MySqlDataReader reader = cmd.ExecuteReader()) // exécution de la requête
+                {
+                    if (reader.Read()) // si une ligne est trouvée
+                    {
+                        // récupération des données depuis la base
+                        cost = Convert.ToSingle(reader["cout_total"]); // coût
+                        graphId = Convert.ToUInt32(reader["graphe_id"]); // graphe associé
+                    }
+                    else
+                    {
+                        // si aucune tournée trouvée avec cet id -> erreur
+                        throw new ArgumentException("Tour non trouvée");
+                    }
+                }
+
+                // 2. Récupération de l’ordre des sommets
+
+                // Ici on récupère uniquement les ID des sommets, dans le bon ordre (grâce à ORDER BY numero_ordre)
                 List<uint> ordre = new List<uint>();
 
                 string sqlEtape = "SELECT sommet_id FROM EtapeTournee WHERE tournee_id = @id ORDER BY numero_ordre";
@@ -322,13 +341,16 @@ namespace TourneeFutee
 
                 using (MySqlDataReader reader = cmdEtape.ExecuteReader())
                 {
-                    while (reader.Read())
+                    while (reader.Read()) // on lit toutes les étapes
                     {
-                        ordre.Add(Convert.ToUInt32(reader["sommet_id"]));
+                        ordre.Add(Convert.ToUInt32(reader["sommet_id"])); // on stocke l’id du sommet
                     }
                 }
 
-                // 3. noms
+                // 3. Création d’une correspondance id -> nom
+
+                // Les étapes contiennent des IDs, mais nous avons besoin des noms (A, B, C...)
+                // On crée donc un dictionnaire pour faire la conversion
                 Dictionary<uint, string> map = new Dictionary<uint, string>();
 
                 string sqlSommet = "SELECT id, nom FROM Sommet WHERE graphe_id = @g";
@@ -339,20 +361,25 @@ namespace TourneeFutee
                 {
                     while (reader.Read())
                     {
+                        // on associe chaque id de sommet à son nom
                         map.Add(Convert.ToUInt32(reader["id"]), reader["nom"].ToString());
                     }
                 }
 
-                // reconstruction
-                for (int i = 0; i < ordre.Count - 1; i++)
-                {
-                    string a = map[ordre[i]];
-                    string b = map[ordre[i + 1]];
+                // 4. Reconstruction de la séquence des sommets
 
-                    t.AddSegment((a, b), 0);
+                // On transforme la liste d’IDs en liste de noms dans le bon ordre
+                List<string> sequence = new List<string>();
+
+                foreach (uint sommetId in ordre)
+                {
+                    sequence.Add(map[sommetId]); // conversion id -> nom
                 }
 
-                return t;
+                // 5. Création de l’objet Tour final
+
+                // On utilise le constructeur qui prend directement la séquence + le coût
+                return new Tour(sequence, cost);
             }
         }
 
@@ -366,9 +393,9 @@ namespace TourneeFutee
         /// </summary>
         private MySqlConnection OpenConnection()
         {
-            var conn = new MySqlConnection(_connectionString);
-            conn.Open();
-            return conn;
+            var conn = new MySqlConnection(_connectionString); // Crée connexion
+            conn.Open(); // Ouvre connexion
+            return conn; // Retourne connexion prête à l’emploi
         }
     }
 }

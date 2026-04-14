@@ -16,11 +16,11 @@
 
         // Contruit un graphe (`directed`=true => orienté)
         // La valeur `noEdgeValue` est le poids modélisant l'absence d'un arc (0 par défaut)
-        public Graph(bool directed, float noEdgeValue = 0)
+        public Graph(bool isOriented, float noEdgeValue = 0)
         {
             // TODO : implémenter
 
-            this.directed = directed; // on stocke si le graphe est orienté ou non
+            this.directed = isOriented; // on stocke si le graphe est orienté ou non
             this.noEdgeValue = noEdgeValue; // valeur spéciale utilisée pour dire "pas d'arc"
 
             vertexNames = new List<string>(); // liste dynamique pour stocker les noms des sommets
@@ -28,6 +28,13 @@
             nameToIndex = new Dictionary<string, int>(); // permet accès rapide nom -> index en O(1)
 
             adjacency = new Matrix(0, 0, noEdgeValue); // matrice vide initialement (aucun sommet)
+        }
+
+        // Constructeur de compatibilité (LittleTests)
+        // Certains tests utilisent le paramètre nommé "directed" au lieu de "isOriented"
+        // Ce constructeur redirige donc vers le constructeur principal pour éviter les erreurs
+        public Graph(bool directed) : this(isOriented: directed, noEdgeValue: 0)
+        {
         }
 
 
@@ -41,12 +48,28 @@
                                                  // pas de set
         }
 
+        // Attendu par les tests
+        // Certains tests utilisent VertexCount au lieu de Order
+        // Permet de renvoyer simplement le nombre de sommets du graphe
+        public int VertexCount
+        {
+            get { return vertexNames.Count; }
+        }
+
         // Propriété : graphe orienté ou non
         // Lecture seule
         public bool Directed
         {
             get { return directed; }    // TODO : implémenter
                                         // pas de set
+        }
+
+        // Attendu par les tests
+        // Certains tests utilisent IsOriented au lieu de Directed
+        // Cette propriété renvoie donc la même information que Directed
+        public bool IsOriented
+        {
+            get { return directed; }
         }
 
 
@@ -127,6 +150,13 @@
             vertexValues[index] = value; // mise à jour de la valeur
         }
 
+        // Attendu par les tests
+        // Permet de vérifier rapidement si un sommet existe dans le graphe
+        // Utilise le dictionnaire pour un accès en O(1)
+        public bool ContainsVertex(string name)
+        {
+            return nameToIndex.ContainsKey(name);
+        }
 
         // Renvoie la liste des noms des voisins du sommet de nom `vertexName`
         // (si ce sommet n'a pas de voisins, la liste sera vide)
