@@ -60,7 +60,7 @@
             // Chaque paire consécutive de sommets forme un segment (arc)
             for (int i = 0; i < vertices.Count - 1; i++)
             {
-                segments.Add((vertices[i], vertices[i + 1]));
+                segments.Add((vertices[i], vertices[(i + 1) % vertices.Count]));
             }
         }
 
