@@ -20,7 +20,18 @@ Le projet est divisé en deux grandes parties :
 Il est fortement recommandé d'utiliser cette version pour éviter :
 - les problèmes de compatibilité  
 - les erreurs liées aux dépendances  
-- les différences de comportement dans les tests  
+- les différences de comportement dans les tests 
+
+---
+
+## 🗄️ Base de données
+
+Script utilisé : `init_db.sql`
+
+Pour initialiser la base :
+1. Ouvrir MySQL
+2. Exécuter le script
+3. Utiliser la base `tourneefutee_test`
 
 ---
 
