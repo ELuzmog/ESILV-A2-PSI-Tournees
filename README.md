@@ -4,11 +4,11 @@
 
 ## 📌 Description du projet
 
-Ce projet a pour objectif de modéliser un graphe en C# puis de résoudre le problème du voyageur de commerce (TSP) à l’aide de l’algorithme de Little.
+Ce projet a pour objectif de modéliser un graphe en C# puis de résoudre le problème du voyageur de commerce (TSP) à l'aide de l'algorithme de Little.
 
 Le projet est divisé en deux grandes parties :
-- **Objectif 1 : implémentation d’un graphe basé sur une matrice**
-- **Objectif 2 : implémentation de l’algorithme de Little**
+- **Objectif 1 : implémentation d'un graphe basé sur une matrice**
+- **Objectif 2 : implémentation de l'algorithme de Little**
 - **Objectif 3 : persistance des données en base MySQL**
 
 ---
@@ -33,6 +33,24 @@ Pour initialiser la base :
 2. Exécuter le script
 3. Utiliser la base `tourneefutee_test`
 
+> **⚠️ Important – Mot de passe MySQL**  
+> Avant de lancer les tests de persistance (`PersistanceTests`) ou le programme principal,  
+> pensez à **modifier le mot de passe MySQL** dans les fichiers suivants :
+>
+> - `ServicePersistance.cs` (constructeur – paramètre `pwd`)  
+> - `PersistanceTests.cs` (instanciation du service dans les tests)  
+> - `Program.cs` (section `TEST PERSISTANCE`)
+>
+> Remplacez la valeur par défaut par votre mot de passe local :
+> ```csharp
+> ServicePersistance service = new ServicePersistance(
+>     "127.0.0.1",
+>     "tourneefutee_test",
+>     "root",
+>     "VOTRE_MOT_DE_PASSE"  // <- à modifier ici
+> );
+> ```
+
 ---
 
 ## 👥 Auteurs
@@ -47,7 +65,7 @@ Pour initialiser la base :
 
 ## 🎯 Objectif
 
-Implémenter un type **Graph** basé sur une **matrice d’adjacence**, permettant de modéliser un graphe orienté ou non orienté.
+Implémenter un type **Graph** basé sur une **matrice d'adjacence**, permettant de modéliser un graphe orienté ou non orienté.
 
 ---
 
@@ -56,7 +74,7 @@ Implémenter un type **Graph** basé sur une **matrice d’adjacence**, permetta
 Le projet repose principalement sur deux classes :
 
 ### 🔹 Matrix
-- Représente une matrice d’adjacence
+- Représente une matrice d'adjacence
 - Permet de stocker les poids des arcs
 
 ### 🔹 Graph
@@ -74,7 +92,7 @@ Le projet repose principalement sur deux classes :
 
 ### Graph
 - Ajout / suppression de sommets  
-- Ajout / suppression d’arêtes  
+- Ajout / suppression d'arêtes  
 - Accès aux voisins  
 - Accès au poids des arcs  
 
@@ -125,14 +143,14 @@ Implémenter un algorithme permettant de résoudre le problème du voyageur de c
 
 ---
 
-## 🧠 Principe de l’algorithme
+## 🧠 Principe de l'algorithme
 
-L’algorithme de Little repose sur une stratégie de **Branch & Bound**.
+L'algorithme de Little repose sur une stratégie de **Branch & Bound**.
 
 ### Étapes principales :
 1. Réduction de matrice  
 2. Calcul des regrets  
-3. Séparation (inclusion / exclusion d’un arc)  
+3. Séparation (inclusion / exclusion d'un arc)  
 4. Élagage des branches  
 
 ---
@@ -148,7 +166,7 @@ L’algorithme de Little repose sur une stratégie de **Branch & Bound**.
 ### Tour
 - Gestion des segments  
 - Calcul du coût  
-- Vérification d’appartenance  
+- Vérification d'appartenance  
 
 ---
 
@@ -172,7 +190,7 @@ Campagne :
 
 Permet de :
 - créer un graphe  
-- exécuter l’algorithme  
+- exécuter l'algorithme  
 - afficher la tournée  
 
 ---
@@ -183,7 +201,7 @@ Permet de :
 
 - Sauvegarde / chargement des graphes  
 - Sauvegarde / chargement des tournées  
-- Conservation de l’ordre des sommets  
+- Conservation de l'ordre des sommets  
 - Reconstruction fidèle des objets  
 
 ---
@@ -200,8 +218,8 @@ Permet de :
 Ce projet permet de comprendre :
 - la modélisation de graphes  
 - les matrices  
-- un algorithme d’optimisation avancé  
-- l’importance des tests unitaires  
+- un algorithme d'optimisation avancé  
+- l'importance des tests unitaires  
 - base de données  
 
 ---
