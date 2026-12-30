@@ -95,7 +95,13 @@
         public void AddSegment((string source, string destination) segment, float weight)
         {
             segments.Add(segment); // ajoute le trajet source -> destination
-            vertices.Add(segment.source);  // ajoute le sommet source dans la séquence
+
+            if (vertices.Count == 0)
+            {
+                vertices.Add(segment.source); // sommet de départ, ajouté une seule fois
+            }
+
+            vertices.Add(segment.destination); // la séquence se termine par le retour au départ (A, B, C, A)
             cost += weight; // met à jour le coût total en ajoutant le poids de ce trajet
         }
 

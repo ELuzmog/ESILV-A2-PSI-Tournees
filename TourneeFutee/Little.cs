@@ -31,10 +31,16 @@
 
             Tour t = new Tour(); // objet résultat
 
-            foreach (var s in bestTour) // on parcourt les arcs de la meilleure solution
+            // bestTour contient les arcs dans l'ordre où l'algorithme les a choisis
+            // On les remet bout à bout depuis le premier sommet, pour obtenir l'ordre de passage
+            string current = n > 0 ? names[0] : "";
+
+            for (int k = 0; k < bestTour.Count; k++)
             {
+                var s = bestTour.Find(arc => arc.Item1 == current); // arc qui part du sommet courant
                 float w = graph.GetEdgeWeight(s.Item1, s.Item2); // récupération du poids réel
                 t.AddSegment(s, w); // ajout dans la tournée finale
+                current = s.Item2; // on avance au sommet suivant
             }
 
             return t; // retourne la meilleure tournée trouvée
@@ -266,7 +272,10 @@
                     m1.SetValue(k, j, float.PositiveInfinity); // bloque la colonne
                 }
 
-                m1.SetValue(j, i, float.PositiveInfinity); // interdit retour direct
+                if (names.Count > 2) // avec deux villes, le retour direct est la seule tournée possible
+                {
+                    m1.SetValue(j, i, float.PositiveInfinity); // interdit retour direct
+                }
 
                 Solve(m1, cur1, cost, names); // appel récursif
             }
