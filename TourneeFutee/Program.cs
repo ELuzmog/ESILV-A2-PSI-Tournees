@@ -62,7 +62,7 @@ namespace TourneeFutee
                     "127.0.0.1",
                     "tourneefutee_test",
                     "root",
-                    "X*tm&4Gp@nQhs&8pP^7E"
+                    "VOTRE_MOT_DE_PASSE"
                 );
 
                 // Sauvegarde du graphe
