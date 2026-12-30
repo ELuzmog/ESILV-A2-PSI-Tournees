@@ -26,7 +26,7 @@ namespace TourneeFutee.Tests
         private const string DB_SERVER = "127.0.0.1";
         private const string DB_NAME = "tourneefutee_test";   // base dédiée aux tests !
         private const string DB_USER = "root";
-        private const string DB_PWD = "X*tm&4Gp@nQhs&8pP^7E";
+        private const string DB_PWD = "VOTRE_MOT_DE_PASSE";
 
         // ─────────────────────────────────────────────────────────────────────
         // Instance partagée du service (créée une seule fois par classe de test)
